@@ -8,10 +8,13 @@ static const uint16_t EINK_CS_PIN = GPIO_PIN_11;
 static GPIO_TypeDef * const EINK_DC_PORT = GPIOA;
 static const uint16_t EINK_DC_PIN = GPIO_PIN_12;
 
+static GPIO_TypeDef * const EINK_BUSY_PORT = GPIOA;
+static const uint16_t EINK_BUSY_PIN = GPIO_PIN_9;
 
 // Function configuration
 static const uint32_t timeout = 500;
-static const uint8_t buffer_COMMAND_size = 1; // size of the message we send 1 byte
+static const uint8_t buffer_COMMAND_size = 1;// size of the message we send 1 byte
+static const uint16_t bsy_timout = 16000; // 14s timeout max refresh rate in E-ink display
 
 /**
  * @brief Sends command to E-INK display.
@@ -42,12 +45,17 @@ HAL_StatusTypeDef SND_Data(SPI_HandleTypeDef *hspi,const uint8_t *data,const uin
 }
 
 /**
- * @brief Sends command to E-INK display.
+ * @brief send Data and command to E-ink display.
  * @param hspi Pointer to the SPI handle.
- * @param command is the command that we want send to display
+ * @param data is the value that we want send to display
+ * @param mode is for choosing if  we want to send command or data
+ * 			'D' ->	data
+ * 			'C' -> command
+ * @param data_size is the size of data that we want to send
  * @return HAL_OK       -> operation successful
  *         HAL_BUSY     -> SPI peripheral busy (another transfer in progress)
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
+ *         HAL_ERROR    -> Wrong mode selected
  */
 HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef *hspi,const uint8_t *data,char mode,const uint16_t data_size){
 
@@ -81,7 +89,29 @@ HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef *hspi,const uint8_t *data,char
 	return status;
 }
 
+/**
+ * @brief check if E-ink display ended it's job.
+ * @return HAL_OK       -> operation successful
+ *         HAL_TIMEOUT  -> operation did not complete within the timeout
+ */
+HAL_StatusTypeDef Wait_BSY (){
 
+	uint32_t bsy_timeout = 0;
+	uint32_t tick = HAL_GetTick();
+
+
+	while(HAL_GPIO_ReadPin(EINK_BUSY_PORT, EINK_BUSY_PIN) == GPIO_PIN_SET){
+
+		bsy_timeout = (HAL_GetTick() -tick);
+
+		if (bsy_timeout  >= bsy_timout ) {
+
+			return HAL_TIMEOUT;
+		}
+	}
+
+	return HAL_OK;
+}
 
 
 
