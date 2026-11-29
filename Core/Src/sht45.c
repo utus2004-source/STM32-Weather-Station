@@ -39,7 +39,7 @@ HAL_StatusTypeDef SHT45_InitSensor(I2C_HandleTypeDef *hi2c)
  */
 HAL_StatusTypeDef SHT45_SND_Command(I2C_HandleTypeDef *hi2c, uint8_t command)
 {
-    return HAL_I2C_Master_Transmit(hi2c, dev_adress << 1, &command, 1, Timeout);
+    return HAL_I2C_Master_Transmit(hi2c, dev_adress << 1, &command, 1, timeout);
 }
 
 /**
