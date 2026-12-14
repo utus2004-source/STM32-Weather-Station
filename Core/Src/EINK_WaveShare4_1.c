@@ -61,7 +61,8 @@ HAL_StatusTypeDef SND_Data(SPI_HandleTypeDef *hspi,const uint8_t *data,const uin
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
  *         HAL_ERROR    -> Wrong mode selected
  */
-HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef *hspi,const uint8_t *data,char mode,const uint16_t data_size){
+HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef /* USER CODE BEGIN 4 */
+*hspi,const uint8_t *data,char mode,const uint16_t data_size){
 
 	HAL_StatusTypeDef status;
 
