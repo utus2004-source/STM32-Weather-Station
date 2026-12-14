@@ -11,6 +11,10 @@ static const uint16_t EINK_DC_PIN = GPIO_PIN_12;
 static GPIO_TypeDef * const EINK_BUSY_PORT = GPIOA;
 static const uint16_t EINK_BUSY_PIN = GPIO_PIN_9;
 
+static GPIO_TypeDef * const EINK_RES_PORT = GPIOA;
+static const uint16_t EINK_RES_PIN = GPIO_PIN_9;
+
+
 // Function configuration
 static const uint32_t timeout = 500;
 static const uint8_t buffer_COMMAND_size = 1;// size of the message we send 1 byte
@@ -51,7 +55,7 @@ HAL_StatusTypeDef SND_Data(SPI_HandleTypeDef *hspi,const uint8_t *data,const uin
  * @param mode is for choosing if  we want to send command or data
  * 			'D' ->	data
  * 			'C' -> command
- * @param data_size is the size of data that we want to send
+ * @param data_size is the size of data that we want to send for command write 1
  * @return HAL_OK       -> operation successful
  *         HAL_BUSY     -> SPI peripheral busy (another transfer in progress)
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
