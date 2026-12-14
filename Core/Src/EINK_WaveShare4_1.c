@@ -12,13 +12,32 @@ static GPIO_TypeDef * const EINK_BUSY_PORT = GPIOA;
 static const uint16_t EINK_BUSY_PIN = GPIO_PIN_9;
 
 static GPIO_TypeDef * const EINK_RES_PORT = GPIOA;
-static const uint16_t EINK_RES_PIN = GPIO_PIN_9;
+static const uint16_t EINK_RES_PIN = GPIO_PIN_10;
 
 
 // Function configuration
 static const uint32_t timeout = 500;
 static const uint8_t buffer_COMMAND_size = 1;// size of the message we send 1 byte
 static const uint16_t bsy_timout = 16000; // 14s timeout max refresh rate in E-ink display
+static uint8_t SEQUENCE = 0;
+
+// configuration commands
+static const uint8_t SoftwareReset = 0x12;
+static const uint8_t SetrDisplaySize = 0x01;
+static const uint8_t RamDataEntry = 0x11;
+static const uint8_t SetRamXadress = 0x44;
+static const uint8_t SetRamYadress= 0x45;
+static const uint8_t SetBorder = 0x3C;
+
+// configuration data
+static const uint8_t DisplaySize[] = {0x2B, 0x01, 0x00};
+static const uint8_t RamEntryMode[] = {0x01};
+static const uint8_t RamXAddress[] = {0x00, 0x31};
+static const uint8_t RamYAddress[] = {0x2B, 0x01, 0x00, 0x00};
+static const uint8_t Border[] = {0x01};
+
+
+
 
 /**
  * @brief Sends command to E-INK display.
@@ -64,7 +83,7 @@ HAL_StatusTypeDef SND_Data(SPI_HandleTypeDef *hspi,const uint8_t *data,const uin
 HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef /* USER CODE BEGIN 4 */
 *hspi,const uint8_t *data,char mode,const uint16_t data_size){
 
-	HAL_StatusTypeDef status;
+	static HAL_StatusTypeDef status;
 
 	// Selection of mode
 	switch(mode) {
@@ -99,7 +118,7 @@ HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef /* USER CODE BEGIN 4 */
  * @return HAL_OK       -> operation successful
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
  */
-HAL_StatusTypeDef Wait_BSY (){
+HAL_StatusTypeDef Wait_BSY (void){
 
 	uint32_t bsy_timeout = 0;
 	uint32_t tick = HAL_GetTick();
@@ -117,7 +136,253 @@ HAL_StatusTypeDef Wait_BSY (){
 
 	return HAL_OK;
 }
+/**
+ * @brief reseting the pins
+ * @return HAL_OK       -> reset done
+ */
+HAL_StatusTypeDef Res_EINK (void){
+
+	HAL_Delay(15); //wait time from power up
+	HAL_GPIO_WritePin(EINK_RES_PORT, EINK_RES_PIN, GPIO_PIN_RESET);
+	HAL_Delay(1);
+	HAL_GPIO_WritePin(EINK_RES_PORT, EINK_RES_PIN, GPIO_PIN_SET);
+	HAL_Delay(1);
+
+	return HAL_OK;
+
+}
+/**
+ * @brief load config after power up
+ * @return HAL_OK       -> load
+ */
+SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
+
+	static SEQW_STATUS STATE;
+
+
+	// Machine state
+	switch(SEQUENCE){
+
+		case 0: // Hardware reset
+
+			STATE.status = Res_EINK();
+
+	         if(STATE.status == HAL_OK)
+	         {
+	             SEQUENCE = 1;
+
+	         }else{
+
+	          STATE.sequence = SEQUENCE;
+	          SEQUENCE = 0;
+
+	         }
+	            break;
+		case 1: // Wait busy
+
+			STATE.status = Wait_BSY();
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 2;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 2:// Send Reset command
+
+			STATE.status = Data_Transfer(hspi, &SoftwareReset, 'C', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 3;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 3: // wait busy
+
+			STATE.status = Wait_BSY();
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 4;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 4: // Set Display CFG
+
+			STATE.status = Data_Transfer(hspi,&SetrDisplaySize, 'C', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 5;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 5: // Send Display Size Data
+
+			STATE.status = Data_Transfer(hspi, DisplaySize, 'D', 3);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 6;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 6: //Send Ram Command
+
+			STATE.status = Data_Transfer(hspi, &RamDataEntry, 'C', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 7;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 7:// Send Ram data
+
+			STATE.status = Data_Transfer(hspi, RamEntryMode, 'D', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 8;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 8: // Send Ram X address
+
+			STATE.status = Data_Transfer(hspi,&SetRamXadress , 'C', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 9;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 9://Send Ram X data
+
+			STATE.status = Data_Transfer(hspi, RamXAddress, 'D', 2);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 10;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 10: // Send Ram Y address command
+
+			STATE.status = Data_Transfer(hspi, &SetRamYadress, 'C', 1);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 11;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 11: // Send Ram Y data
+
+			STATE.status = Data_Transfer(hspi, RamYAddress, 'D', 4);
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 12;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 12:// Send set border command
+
+			STATE.status = Data_Transfer(hspi, &SetBorder, 'C', 1);
+
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 13;
+
+            }else{
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 0;
+
+            }
+            break;
+
+		case 13: // Send set border data
+
+			STATE.status = Data_Transfer(hspi, Border, 'D', 1);
+
+
+            if(STATE.status == HAL_OK)
+            {
+                SEQUENCE = 0;
+                break;
+
+            }
+
+		default:
+
+			STATE.status = HAL_ERROR;
+			 break;
+
+
+	}
 
 
 
+	return STATE;
+
+
+}
 
