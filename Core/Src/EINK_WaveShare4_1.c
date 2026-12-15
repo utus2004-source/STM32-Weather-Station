@@ -170,14 +170,16 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
 	         if(STATE.status == HAL_OK)
 	         {
 	             SEQUENCE = 1;
+	             break;
 
 	         }else{
 
 	          STATE.sequence = SEQUENCE;
-	          SEQUENCE = 0;
+	          SEQUENCE = 17;
+	          break;
 
 	         }
-	            break;
+
 		case 1: // Wait busy
 
 			STATE.status = Wait_BSY();
@@ -185,13 +187,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 2;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 2:// Send Reset command
 
@@ -200,13 +202,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 3;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 3: // wait busy
 
@@ -215,13 +217,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 4;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 4: // Set Display CFG
 
@@ -230,13 +232,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 5;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 5: // Send Display Size Data
 
@@ -245,13 +247,12 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 6;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
 
 		case 6: //Send Ram Command
 
@@ -260,13 +261,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 7;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 7:// Send Ram data
 
@@ -275,13 +276,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 8;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 8: // Send Ram X address
 
@@ -290,13 +291,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 9;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 9://Send Ram X data
 
@@ -305,13 +306,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 10;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 10: // Send Ram Y address command
 
@@ -320,11 +321,11 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 11;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
             break;
 
@@ -335,13 +336,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 12;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 12:// Send set border command
 
@@ -351,13 +352,13 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
             if(STATE.status == HAL_OK)
             {
                 SEQUENCE = 13;
-
-            }else{
+                break;
+            }else if(STATE.status != HAL_OK){
             	STATE.sequence = SEQUENCE;
-            	SEQUENCE = 0;
-
+            	SEQUENCE = 17;
+            	break;
             }
-            break;
+
 
 		case 13: // Send set border data
 
@@ -366,14 +367,23 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
 
             if(STATE.status == HAL_OK)
             {
-                SEQUENCE = 0;
+                SEQUENCE = 17;
                 break;
 
+            }else if(STATE.status != HAL_OK){
+            	STATE.sequence = SEQUENCE;
+            	SEQUENCE = 17;
+            	break;
             }
+		case 17:
+
+			return STATE;
+			break;
 
 		default:
 
-			STATE.status = HAL_ERROR;
+			 STATE.status = HAL_ERROR;\
+			 return STATE;
 			 break;
 
 
@@ -381,8 +391,7 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
 
 
 
-	return STATE;
-
+	//return STATE;
 
 }
 

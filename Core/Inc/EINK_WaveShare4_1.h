@@ -4,7 +4,7 @@
 
 //Drive for E-INK display
 
-//STATE MACHINE FOR SENDIG DATA AND COMMAND
+//STATE MACHINE STRUCTURE FOR SENDIG DATA AND COMMAND
 typedef struct {
 
 	HAL_StatusTypeDef status;
@@ -21,4 +21,5 @@ HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef *hspi,
 HAL_StatusTypeDef Wait_BSY(void);
 HAL_StatusTypeDef Res_EINK(void);
 SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi);
+SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi);
 #endif
