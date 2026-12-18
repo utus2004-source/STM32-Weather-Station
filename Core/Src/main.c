@@ -22,8 +22,12 @@
 #include "spi.h"
 #include "gpio.h"
 
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "EINK_WaveShare4_1.h"
+#include "sht45.h"
+#include "imgae_test.h"
 
 /* USER CODE END Includes */
 
@@ -46,7 +50,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+SEQW_STATUS STATUS;
+SEQW_STATUS STATUS_1;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -58,7 +63,7 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-/* USER CODE END 0 */
+/* USER CODE78 END 0 */
 
 /**
   * @brief  The application entry point.
@@ -92,29 +97,11 @@ int main(void)
   MX_I2C1_Init();
   MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
-  uint8_t Data[6];
-  HAL_StatusTypeDef test = SHT45_InitSensor(&hi2c1);
-
-  if (!test){
-
-	  HAL_GPIO_WritePin(LED2_GPIO_PORT, LED2_PIN, 1);
-  }
 
 
-  HAL_StatusTypeDef test1 = SHT45_SND_Command(&hi2c1, 0xE0);
-  HAL_Delay(1000);
-
-  HAL_StatusTypeDef test2 = SHT45_RCV_Data(&hi2c1, Data);
-
-
-  // TEST CRC z dokumetacji
-  uint8_t test_Data[6];
-  test_Data[3] = 0xBE;
-  test_Data[4] = 0xEF;
-  test_Data[5] = 0x92;
-
-  HAL_StatusTypeDef test3 = SHT45_ChkCRC(&test_Data[3]);
-
+//  STATUS=Load_CFG(&hspi2);
+  	 STATUS.status = HAL_ERROR;
+  	 STATUS_1.status = HAL_ERROR;
 
   /* USER CODE END 2 */
 
@@ -129,9 +116,25 @@ int main(void)
   while (1)
   {
 
-    /* USER CODE END WHILE */
 
+if (STATUS.status != HAL_OK){
+
+	  STATUS=Load_CFG(&hspi2);
+}
+
+if ( STATUS.status == HAL_OK){
+
+	STATUS_1=Load_IM_AND_UP(&hspi2,image_diag_bw,IMAGE_SIZE);
+}
+
+    /* USER CODE END WHILE */
+	 // HAL_GPIO_WritePin(EINK_CS_GPIO_Port, EINK_CS_Pin, 0);
     /* USER CODE BEGIN 3 */
+
+
+
+
+
   }
   /* USER CODE END 3 */
 }

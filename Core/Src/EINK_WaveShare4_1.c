@@ -14,12 +14,14 @@ static const uint16_t EINK_BUSY_PIN = GPIO_PIN_9;
 static GPIO_TypeDef * const EINK_RES_PORT = GPIOA;
 static const uint16_t EINK_RES_PIN = GPIO_PIN_10;
 
+//static uint8_t Image_Buffer[15000]; //15000 is the number of bytes
 
 // Function configuration
 static const uint32_t timeout = 500;
 static const uint8_t buffer_COMMAND_size = 1;// size of the message we send 1 byte
-static const uint16_t bsy_timout = 16000; // 14s timeout max refresh rate in E-ink display
+static const uint16_t bsy_timout = 16000; // 16s timeout max refresh rate in E-ink display
 static uint8_t SEQUENCE = 0;
+static uint8_t LOAD_SEQUENCE = 0;
 
 // configuration commands
 static const uint8_t SoftwareReset = 0x12;
@@ -29,6 +31,15 @@ static const uint8_t SetRamXadress = 0x44;
 static const uint8_t SetRamYadress= 0x45;
 static const uint8_t SetBorder = 0x3C;
 
+//Load image and update commands
+static const uint8_t SetRamXaddressCounter = 0x4E;
+static const uint8_t SetRamYaddressCounter = 0x4F;
+static const uint8_t WriteDataB_W = 0x24;
+static const uint8_t DisplayUpdate = 0x22;
+static const uint8_t MasterActivation = 0x20;
+
+static const uint8_t WriteRED = 0x26;
+
 // configuration data
 static const uint8_t DisplaySize[] = {0x2B, 0x01, 0x00};
 static const uint8_t RamEntryMode[] = {0x01};
@@ -37,8 +48,13 @@ static const uint8_t RamYAddress[] = {0x2B, 0x01, 0x00, 0x00};
 static const uint8_t Border[] = {0x01};
 
 
+//Load image and update commands
+static const uint8_t RamXaddressCounter[] = {0x00};
+static const uint8_t RamYaddressCounter[] ={0x2B, 0x00};
+static const uint8_t configurationData[] = {0xFF};
 
 
+static const uint8_t red_zero[15000] = {0x00};
 /**
  * @brief Sends command to E-INK display.
  * @param hspi Pointer to the SPI handle.
@@ -88,7 +104,9 @@ HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef /* USER CODE BEGIN 4 */
 	// Selection of mode
 	switch(mode) {
 
-	case 'C':
+	case 'C'://Load image and update commands
+
+
 
 		HAL_GPIO_WritePin(EINK_CS_PORT, EINK_CS_PIN, GPIO_PIN_RESET);
 		HAL_GPIO_WritePin(EINK_DC_PORT, EINK_DC_PIN, GPIO_PIN_RESET);
@@ -153,7 +171,12 @@ HAL_StatusTypeDef Res_EINK (void){
 }
 /**
  * @brief load config after power up
- * @return HAL_OK       -> load
+ * @param connect hspi handle
+ * @return HAL_OK       -> operation successful
+ *         HAL_BUSY     -> SPI peripheral busy (another transfer in progress)
+ *         HAL_TIMEOUT  -> operation did not complete within the timeout
+ *         HAL_ERROR    -> Wrong mode selected
+ *@return sequence number where error occured
  */
 SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
 
@@ -391,7 +414,250 @@ SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi){
 
 
 
-	//return STATE;
+return STATE;
 
 }
+
+/**
+ * @brief load image into and update
+ * @param connect hspi handle
+ * @return HAL_OK       -> operation successful
+ *         HAL_BUSY     -> SPI peripheral busy (another transfer in progress)
+ *         HAL_TIMEOUT  -> operation did not complete within the timeout
+ *         HAL_ERROR    -> Wrong mode selected
+ *@return sequence number where error occuredRamYaddressCounter
+ */
+SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffer, uint16_t data_size ){
+
+
+	static SEQW_STATUS LOAD_STATE;
+
+
+	switch(LOAD_SEQUENCE) {
+
+		case 0: //Send X address command
+
+			LOAD_STATE.status = Data_Transfer(hspi, &SetRamXaddressCounter, 'C', 1);
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 1;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 1: //Send X address data
+
+			LOAD_STATE.status = Data_Transfer(hspi, RamXaddressCounter, 'D', 1);
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 2;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 2://Send Y address command
+
+			LOAD_STATE.status =  Data_Transfer(hspi, &SetRamYaddressCounter, 'C', 1);
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 3;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 3://Send Y address data
+
+			LOAD_STATE.status = Data_Transfer(hspi,RamYaddressCounter , 'D', 2);
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 4;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 4: // send command to write W/B data
+
+			LOAD_STATE.status = Data_Transfer(hspi,&WriteDataB_W, 'C', 1);
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 5;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 5: // Send data into E-INK
+
+			LOAD_STATE.status = Data_Transfer(hspi,Displaybuffer , 'D',data_size );
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 6;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+/*
+		case 6: // Send red data dots
+
+			LOAD_STATE.status = Data_Transfer(hspi,&WriteRED, 'C', 1);
+
+			         if(LOAD_STATE.status == HAL_OK)
+			         {
+			        	 LOAD_SEQUENCE = 7;
+			             break;
+
+			         }else{
+
+			        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+			        	 LOAD_SEQUENCE = 17;
+			          break;
+
+			         }
+
+		case 7://Send red data dots
+
+			LOAD_STATE.status = Data_Transfer(hspi,red_zero , 'D',15000 );
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 8;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+	         */
+		case 6:
+			LOAD_STATE.status = Data_Transfer(hspi,&DisplayUpdate , 'C',1 );
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 7;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 7:
+
+			LOAD_STATE.status = Data_Transfer(hspi,configurationData , 'D',1 );
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 8;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 8:
+
+			LOAD_STATE.status = Data_Transfer(hspi,&MasterActivation , 'C',1 );
+
+	         if( LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 9;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 9:
+
+			LOAD_STATE.status = Wait_BSY();
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 return LOAD_STATE ;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+
+		case 17:
+
+			return LOAD_STATE;
+			break;
+
+		default:
+
+			LOAD_STATE.sequence = 17;
+			LOAD_STATE .status = HAL_ERROR;
+			return LOAD_STATE;
+
+	}
+
+	//return LOAD_STATE;
+}
+
+
+
+
 

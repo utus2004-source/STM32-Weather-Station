@@ -21,5 +21,5 @@ HAL_StatusTypeDef Data_Transfer(SPI_HandleTypeDef *hspi,
 HAL_StatusTypeDef Wait_BSY(void);
 HAL_StatusTypeDef Res_EINK(void);
 SEQW_STATUS Load_CFG (SPI_HandleTypeDef *hspi);
-SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi);
+SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi ,const uint8_t *Displaybuffer, uint16_t data_size );
 #endif
