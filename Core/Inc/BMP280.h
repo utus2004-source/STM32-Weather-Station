@@ -49,8 +49,8 @@ typedef struct {
 //Drives to control BMP280 sensor
 
 HAL_StatusTypeDef BMP280_InitSensor(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeDef *data);
-HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c ,uint8_t registers_adress ,uint8_t );
-HAL_StatusTypeDef BMP280_RDY_Register(I2C_HandleTypeDef *hi2c ,uint8_t *data , uint16_t size);
+HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);
+HAL_StatusTypeDef BMP280_RDY_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);
 HAL_StatusTypeDef BMP280_SND_CFG(I2C_HandleTypeDef *hi2c);
 float BMP280_CalcT(const BMP280_HandleTypeDef *data);
 float BMP280_CalcPa(const BMP280_HandleTypeDef *data);
