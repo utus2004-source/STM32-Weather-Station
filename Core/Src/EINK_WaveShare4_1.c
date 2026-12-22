@@ -51,7 +51,7 @@ static const uint8_t Border[] = {0x01};
 //Load image and update commands
 static const uint8_t RamXaddressCounter[] = {0x00};
 static const uint8_t RamYaddressCounter[] ={0x2B, 0x00};
-static const uint8_t configurationData[] = {0xFF};
+static const uint8_t configurationData[] = {0xF6};
 
 
 static const uint8_t red_zero[15000] = {0x00};
@@ -537,7 +537,7 @@ SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffe
 
 	         }
 
-/*
+
 		case 6: // Send red data dots
 
 			LOAD_STATE.status = Data_Transfer(hspi,&WriteRED, 'C', 1);
@@ -572,45 +572,11 @@ SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffe
 
 	         }
 
-	         */
-		case 6:
+
+		case 8:
 			LOAD_STATE.status = Data_Transfer(hspi,&DisplayUpdate , 'C',1 );
 
 	         if(LOAD_STATE.status == HAL_OK)
-	         {
-	        	 LOAD_SEQUENCE = 7;
-	             break;
-
-	         }else{
-
-	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
-	        	 LOAD_SEQUENCE = 17;
-	          break;
-
-	         }
-
-		case 7:
-
-			LOAD_STATE.status = Data_Transfer(hspi,configurationData , 'D',1 );
-
-	         if(LOAD_STATE.status == HAL_OK)
-	         {
-	        	 LOAD_SEQUENCE = 8;
-	             break;
-
-	         }else{
-
-	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
-	        	 LOAD_SEQUENCE = 17;
-	          break;
-
-	         }
-
-		case 8:
-
-			LOAD_STATE.status = Data_Transfer(hspi,&MasterActivation , 'C',1 );
-
-	         if( LOAD_STATE.status == HAL_OK)
 	         {
 	        	 LOAD_SEQUENCE = 9;
 	             break;
@@ -624,6 +590,40 @@ SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffe
 	         }
 
 		case 9:
+
+			LOAD_STATE.status = Data_Transfer(hspi,configurationData , 'D',1 );
+
+	         if(LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 10;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 10:
+
+			LOAD_STATE.status = Data_Transfer(hspi,&MasterActivation , 'C',1 );
+
+	         if( LOAD_STATE.status == HAL_OK)
+	         {
+	        	 LOAD_SEQUENCE = 11;
+	             break;
+
+	         }else{
+
+	        	 LOAD_STATE.sequence = LOAD_SEQUENCE;
+	        	 LOAD_SEQUENCE = 17;
+	          break;
+
+	         }
+
+		case 11:
 
 			LOAD_STATE.status = Wait_BSY();
 
