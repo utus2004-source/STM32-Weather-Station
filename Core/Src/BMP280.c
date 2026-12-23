@@ -81,7 +81,7 @@ HAL_StatusTypeDef BMP280_InitSensor(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeDef
 
 	}
 
-	if (data->dig_T1 == 0 || data->dig_P1 == 0){
+	if ((data->dig_T1 == 0 || data->dig_P1 == 0) && status == HAL_OK ){
 
 		data->InitdataValid = 0;
 		return HAL_ERROR;
@@ -156,6 +156,10 @@ HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeD
 
 	   }
 
+	// Reset data valid
+	data->RCVdataValid = 0;
+
+
 	buffer[0] =	data->config; // config
 
 
@@ -177,19 +181,21 @@ HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeD
 /*
 *@brief Calculating Temperature received from sensor
 *@param data is an pointer to BMP280_HandleTypeDef handle
-* @return Temperature in °C.
+* @return Temperature in °C ,if hPa 0 and °C  check valid flags.
 */
 float BMP280_CalcT( BMP280_HandleTypeDef *data){
+
+
 
 	//check if nothing is NULL or received data is wrong
 	if ( data == NULL || data->RCVdataValid == 0 || data->InitdataValid == 0) {
 
-	       return HAL_ERROR;
+		return 0.0f;
 
-	   }
-
+	}
 	//Raw value from sensor
 	data->adc_T = (((int32_t)data->temp_msb << 16) | ((int32_t)data->temp_lsb << 8) | (int32_t)data->temp_xlsb) >> 4;
+
 
 	//Calculating t_fine
 
@@ -200,6 +206,8 @@ float BMP280_CalcT( BMP280_HandleTypeDef *data){
 	data->t_fine = var1 + var2;
 	int32_t T = (data->t_fine * 5 + 128) >> 8;
 
+
+
 	return (float)T /100.0f;
 }
 /*
@@ -209,12 +217,14 @@ float BMP280_CalcT( BMP280_HandleTypeDef *data){
 */
 float BMP280_CalcPa( BMP280_HandleTypeDef *data){
 
+
+
 	//check if nothing is NULL or received data is wrong
 	if ( data == NULL || data->RCVdataValid == 0 || data->InitdataValid == 0) {
 
-	       return HAL_ERROR;
+	       return 0.0f;
 
-	   }
+	}
 
 	//Raw value from sensor
 	data->adc_P = (((int32_t)data->press_msb << 16) | ((int32_t)data->press_lsb << 8) | (int32_t)data->press_xlsb) >> 4;
@@ -238,6 +248,7 @@ float BMP280_CalcPa( BMP280_HandleTypeDef *data){
 	var1 = (((int64_t)data->dig_P9) * (p>>13) * (p>>13)) >> 25;
 	var2 = (((int64_t)data->dig_P8) * p) >> 19;
 	p = ((p + var1 + var2) >> 8) + (((int64_t)data->dig_P7)<<4);
+
 
 	return ((float)p / 256) / 100.0f;
 
