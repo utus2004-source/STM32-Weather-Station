@@ -3,10 +3,7 @@
 #include "stm32l4xx_hal.h"
 
 // structure for BMP280 sensor
-typedef struct {
-
-	//Device address
-//	uint8_t dev_adress;
+typedef struct BMP280_Handle {
 
 	//Temperature Compensation parameter
 	uint16_t dig_T1;
@@ -35,14 +32,16 @@ typedef struct {
 	uint8_t press_msb;
 
 	//sensor configuration
-	uint8_t config;
-	uint8_t ctrl_meas;
+	uint8_t config; // in  HEX
+	uint8_t ctrl_meas; // in HEX
 
 	//status of the sensor
 	uint8_t status;
 
-
-
+	//Calculated
+	int32_t t_fine;
+	int32_t adc_T;
+	int32_t adc_P;
 } BMP280_HandleTypeDef;
 
 
@@ -52,8 +51,8 @@ HAL_StatusTypeDef BMP280_InitSensor(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeDef
 HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);
 HAL_StatusTypeDef BMP280_RDY_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);
 HAL_StatusTypeDef BMP280_SND_CFG(I2C_HandleTypeDef *hi2c);
-float BMP280_CalcT(const BMP280_HandleTypeDef *data);
-float BMP280_CalcPa(const BMP280_HandleTypeDef *data);
+float BMP280_CalcT( BMP280_HandleTypeDef *data);
+float BMP280_CalcPa( BMP280_HandleTypeDef *data);
 
 
 #endif
