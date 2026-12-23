@@ -42,6 +42,11 @@ typedef struct BMP280_Handle {
 	int32_t t_fine;
 	int32_t adc_T;
 	int32_t adc_P;
+
+	//data
+	uint8_t RCVdataValid;
+	uint8_t InitdataValid;
+
 } BMP280_HandleTypeDef;
 
 
