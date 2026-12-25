@@ -101,7 +101,7 @@ HAL_StatusTypeDef BMP280_InitSensor(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeDef
  *         HAL_BUSY     -> I2C peripheral busy (another transfer in progress)
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
 */
-HAL_StatusTypeDef BMP280_RDY_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data){
+HAL_StatusTypeDef BMP280_RCV_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data){
 
 	uint8_t buffer[6]; // data buffer
 	HAL_StatusTypeDef status; // Status of operation

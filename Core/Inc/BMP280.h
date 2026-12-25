@@ -54,7 +54,7 @@ typedef struct BMP280_Handle {
 
 HAL_StatusTypeDef BMP280_InitSensor(I2C_HandleTypeDef *hi2c,BMP280_HandleTypeDef *data);
 HAL_StatusTypeDef BMP280_SND_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);
-HAL_StatusTypeDef BMP280_RDY_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);;
+HAL_StatusTypeDef BMP280_RCV_Register(I2C_HandleTypeDef *hi2c ,BMP280_HandleTypeDef *data);;
 float BMP280_CalcT( BMP280_HandleTypeDef *data);
 float BMP280_CalcPa( BMP280_HandleTypeDef *data);
 
