@@ -19,9 +19,9 @@ static const uint16_t EINK_RES_PIN = GPIO_PIN_10;
 // Function configuration
 static const uint32_t timeout = 500;
 static const uint8_t buffer_COMMAND_size = 1;// size of the message we send 1 byte
-static const uint16_t bsy_timout = 16000; // 16s timeout max refresh rate in E-ink display
-static uint8_t SEQUENCE = 0;
-static uint8_t LOAD_SEQUENCE = 0;
+static const uint16_t bsy_timout = 16000; // 16s timeout max refresh rate in E-ink display is 14s
+static uint8_t SEQUENCE = 0; // sequence of reset
+static uint8_t LOAD_SEQUENCE = 0; // sequence of load and update image
 
 // configuration commands
 static const uint8_t SoftwareReset = 0x12;
@@ -37,7 +37,6 @@ static const uint8_t SetRamYaddressCounter = 0x4F;
 static const uint8_t WriteDataB_W = 0x24;
 static const uint8_t DisplayUpdate = 0x22;
 static const uint8_t MasterActivation = 0x20;
-
 static const uint8_t WriteRED = 0x26;
 
 // configuration data
@@ -53,7 +52,7 @@ static const uint8_t RamXaddressCounter[] = {0x00};
 static const uint8_t RamYaddressCounter[] ={0x2B, 0x00};
 static const uint8_t configurationData[] = {0xF6};
 
-
+// table of zeros to clear red ink
 static const uint8_t red_zero[15000] = {0x00};
 /**
  * @brief Sends command to E-INK display.
@@ -425,7 +424,7 @@ return STATE;
  *         HAL_BUSY     -> SPI peripheral busy (another transfer in progress)
  *         HAL_TIMEOUT  -> operation did not complete within the timeout
  *         HAL_ERROR    -> Wrong mode selected
- *@return sequence number where error occuredRamYaddressCounter
+ *@return sequence number where error occured
  */
 SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffer, uint16_t data_size ){
 
@@ -654,7 +653,7 @@ SEQW_STATUS Load_IM_AND_UP (SPI_HandleTypeDef *hspi, const uint8_t *Displaybuffe
 
 	}
 
-	//return LOAD_STATE;
+	return LOAD_STATE;
 }
 
 
