@@ -22,10 +22,19 @@ typedef struct VEML7700_Handle {
 	//Calculated value
 	float CalculatedLUX;
 
+	//configurated values
+	uint8_t als_gain;
+	uint16_t als_it;
+	float resolution; // calculated resolution
+
+
+
 }VEML7700_HandleTypeDef;
 
-
 HAL_StatusTypeDef VEML7700_InitSensor(I2C_HandleTypeDef *hi2c,VEML7700_HandleTypeDef *data);
+HAL_StatusTypeDef VEML7700_RCV_Register(I2C_HandleTypeDef *hi2c ,VEML7700_HandleTypeDef *data);
+HAL_StatusTypeDef VEML7700_SND_Register(I2C_HandleTypeDef *hi2c ,uint16_t DataToSend,uint16_t RegisterAdress);
+float VEML7700_CalcLux( VEML7700_HandleTypeDef *data);
 
 
 #endif
