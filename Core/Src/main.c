@@ -56,13 +56,13 @@
 /* USER CODE BEGIN PV */
 //Measurment Control
 volatile int TIME_OF_TIM4;
-volatile uint8_t UART_TX_Complete = 0;
+volatile uint8_t UART_TX_Complete = 1;
 volatile uint8_t Measure = 0;
 volatile uint8_t ReadMeasurment = 0;
-
+volatile HAL_StatusTypeDef status;
 //USART CONTROL
 uint16_t MESSAGE_LENGHT;
-uint8_t MESSAGE[20];
+uint8_t MESSAGE[64];
 
 // Sensor Structures
 HAL_StatusTypeDef TEST;
@@ -93,7 +93,7 @@ float LUX;
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
+void SEND_UART(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -192,25 +192,26 @@ int main(void)
 
 
 
-		  if(SHT45_RCV_STATUS == HAL_OK){
+		 // if(SHT45_RCV_STATUS == HAL_OK){
 
 			  TEMPERTURE = SHT45_CalcT(&SHT45_DATA_BUFFER[0]);
 			  HUMIDITY 	 = SHT45_CalcRh(&SHT45_DATA_BUFFER[3]);
 
-		  }
+		 // }
 
-		  if(BMP280_RCV_STATUS == HAL_OK){
+		 // if(BMP280_RCV_STATUS == HAL_OK){
 
 			  BMP280_CalcT(&BMP280_SENSOR);
 			  PREASSURE = BMP280_CalcPa(&BMP280_SENSOR);
 
-		  }
+		//  }
 
-		  if(VEML7700_RCV_STATUS == HAL_OK){
+		 // if(VEML7700_RCV_STATUS == HAL_OK){
 
 			  LUX = VEML7700_CalcLux(&VEML7700_SENSOR);
 
-		 }
+		// }
+		  SEND_UART();
 
 		  // RESET  FLAG
 		  ReadMeasurment =0;
@@ -279,20 +280,24 @@ void SystemClock_Config(void)
 // UART for diagnostic purpose of the sensors
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart){
 
-	if(huart-> Instance == USART2){
+	if((huart-> Instance == USART2) && (UART_TX_Complete == 0)){
 
 		UART_TX_Complete = 1;
 
 		}
 	}
 
-void SEND_UART(void){
+void SEND_UART(){
 
 	if(UART_TX_Complete == 1){
 
-		sprintf(MESSAGE,"TEMP:10000");
-		//MESSAGE_LENGHT = strlen(MESSAGE);
-		HAL_UART_Transmit_IT(&huart2, MESSAGE, 10);
+		sprintf(MESSAGE,"TEMP:%.2f;HUM:%.2f;PRESS:%.2f;LUX:%.2f \n" ,TEMPERTURE,HUMIDITY,PREASSURE,LUX);
+		MESSAGE_LENGHT = strlen(MESSAGE);
+		 HAL_UART_Transmit_IT(&huart2, MESSAGE, MESSAGE_LENGHT);
+
+		if (status ==HAL_OK){
+			UART_TX_Complete = 0;
+		}
 
 	}
 
