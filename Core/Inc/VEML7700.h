@@ -22,11 +22,8 @@ typedef struct VEML7700_Handle {
 	//Calculated value
 	float CalculatedLUX;
 
-	//configurated values
-	uint8_t als_gain;
-	uint16_t als_it;
-	float resolution; // calculated resolution
-
+	//values to calculate lux : numerical numbers !!!
+	float resolution;
 
 
 }VEML7700_HandleTypeDef;

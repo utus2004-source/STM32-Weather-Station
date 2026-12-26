@@ -20,15 +20,19 @@
 #include "main.h"
 #include "i2c.h"
 #include "spi.h"
+#include "tim.h"
+#include "usart.h"
 #include "gpio.h"
-
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "EINK_WaveShare4_1.h"
 #include "sht45.h"
 #include "imgae_test.h"
-
+#include "BMP280.h"
+#include "VEML7700.h"
+#include "stdio.h"
+#include "string.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -50,8 +54,40 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-SEQW_STATUS STATUS;
-SEQW_STATUS STATUS_1;
+//Measurment Control
+volatile int TIME_OF_TIM4;
+volatile uint8_t UART_TX_Complete = 0;
+volatile uint8_t Measure = 0;
+volatile uint8_t ReadMeasurment = 0;
+
+//USART CONTROL
+uint16_t MESSAGE_LENGHT;
+uint8_t MESSAGE[20];
+
+// Sensor Structures
+HAL_StatusTypeDef TEST;
+BMP280_HandleTypeDef BMP280_SENSOR;
+VEML7700_HandleTypeDef VEML7700_SENSOR;
+
+//Sensor functions status
+HAL_StatusTypeDef SHT45_INNIT_STATUS;
+HAL_StatusTypeDef BMP280_INNIT_STATUS;
+HAL_StatusTypeDef VEML7700_INNIT_STATUS;
+
+HAL_StatusTypeDef SHT45_SND_STATUS;
+HAL_StatusTypeDef BMP280_SND_STATUS;
+
+HAL_StatusTypeDef SHT45_RCV_STATUS;
+HAL_StatusTypeDef BMP280_RCV_STATUS;
+HAL_StatusTypeDef VEML7700_RCV_STATUS;
+
+//Calculated data
+uint8_t SHT45_DATA_BUFFER[6];
+uint8_t SHT45_COMMAND = 0xFD;
+float TEMPERTURE;
+float HUMIDITY;
+float PREASSURE;
+float LUX;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -63,7 +99,7 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-/* USER CODE78 END 0 */
+/* USER CODE END 0 */
 
 /**
   * @brief  The application entry point.
@@ -96,12 +132,27 @@ int main(void)
   MX_GPIO_Init();
   MX_I2C1_Init();
   MX_SPI2_Init();
+  MX_TIM4_Init();
+  MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  //WRITE CONFIGURATION INTO DATA HANDLES
+  VEML7700_SENSOR.ALS_CONF_0 = 0x800;
+  VEML7700_SENSOR.resolution = 0.0336;
+  BMP280_SENSOR.config = 0x00;
+  BMP280_SENSOR.ctrl_meas = 0x25;
 
-//  STATUS=Load_CFG(&hspi2);
-  	 STATUS.status = HAL_ERROR;
-  	 STATUS_1.status = HAL_ERROR;
+
+  //lOAD CONFIG AND CHECK SENSORS
+
+  SHT45_INNIT_STATUS = SHT45_InitSensor(&hi2c1);
+  BMP280_INNIT_STATUS = BMP280_InitSensor(&hi2c1, &BMP280_SENSOR);
+  VEML7700_INNIT_STATUS = VEML7700_InitSensor(&hi2c1, &VEML7700_SENSOR);
+
+  HAL_TIM_Base_Start_IT(&htim4);
+
+  //USART CALLBACKS
+
 
   /* USER CODE END 2 */
 
@@ -117,19 +168,55 @@ int main(void)
   {
 
 
-if (STATUS.status != HAL_OK){
-
-	  STATUS=Load_CFG(&hspi2);
-}
-
-if ( STATUS.status == HAL_OK){
-
-	STATUS_1=Load_IM_AND_UP(&hspi2,image_diag_bw,IMAGE_SIZE);
-}
-
     /* USER CODE END WHILE */
-	 // HAL_GPIO_WritePin(EINK_CS_GPIO_Port, EINK_CS_Pin, 0);
+
     /* USER CODE BEGIN 3 */
+
+	  //Send measurment command to Sensor
+	  if(Measure) {
+
+		  SHT45_SND_STATUS  = SHT45_SND_Command(&hi2c1, SHT45_COMMAND);
+		  BMP280_SND_STATUS = BMP280_SND_Register(&hi2c1, &BMP280_SENSOR);
+
+		  // RESET  FLAG
+		  Measure = 0;
+
+	  }
+
+	  //READ SENSOR MEASURMENTS and calc
+	  if(ReadMeasurment) {
+
+		  SHT45_RCV_STATUS = SHT45_RCV_Data(&hi2c1, SHT45_DATA_BUFFER);
+		  BMP280_RCV_STATUS = BMP280_RCV_Register(&hi2c1, &BMP280_SENSOR);
+		  VEML7700_RCV_STATUS = VEML7700_RCV_Register(&hi2c1, &VEML7700_SENSOR);
+
+
+
+		  if(SHT45_RCV_STATUS == HAL_OK){
+
+			  TEMPERTURE = SHT45_CalcT(&SHT45_DATA_BUFFER[0]);
+			  HUMIDITY 	 = SHT45_CalcRh(&SHT45_DATA_BUFFER[3]);
+
+		  }
+
+		  if(BMP280_RCV_STATUS == HAL_OK){
+
+			  BMP280_CalcT(&BMP280_SENSOR);
+			  PREASSURE = BMP280_CalcPa(&BMP280_SENSOR);
+
+		  }
+
+		  if(VEML7700_RCV_STATUS == HAL_OK){
+
+			  LUX = VEML7700_CalcLux(&VEML7700_SENSOR);
+
+		 }
+
+		  // RESET  FLAG
+		  ReadMeasurment =0;
+
+	  }
+
 
 
 
@@ -154,7 +241,6 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
-
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -189,6 +275,49 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+// UART for diagnostic purpose of the sensors
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart){
+
+	if(huart-> Instance == USART2){
+
+		UART_TX_Complete = 1;
+
+		}
+	}
+
+void SEND_UART(void){
+
+	if(UART_TX_Complete == 1){
+
+		sprintf(MESSAGE,"TEMP:10000");
+		//MESSAGE_LENGHT = strlen(MESSAGE);
+		HAL_UART_Transmit_IT(&huart2, MESSAGE, 10);
+
+	}
+
+}
+
+// TIM4 CALLBACK
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
+
+	  if (htim->Instance == TIM4){
+
+		  if (TIME_OF_TIM4 == 10){
+
+			  Measure = 1;
+
+		  }else if (TIME_OF_TIM4 == 15) {
+
+			  ReadMeasurment = 1;
+			  TIME_OF_TIM4 = 0;
+
+		  }
+
+		  TIME_OF_TIM4 +=1;
+	  }
+}
 
 /* USER CODE END 4 */
 

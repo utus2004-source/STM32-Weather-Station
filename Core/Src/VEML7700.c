@@ -74,7 +74,7 @@ HAL_StatusTypeDef VEML7700_RCV_Register(I2C_HandleTypeDef *hi2c ,VEML7700_Handle
 
 	if(status == HAL_OK){
 
-		data->ALS = ((uint16_t)buffor[0] << 8) | buffor[1];
+		data->ALS = ((uint16_t)buffor[1] << 8) | buffor[0];
 
 	}
 
@@ -86,7 +86,7 @@ HAL_StatusTypeDef VEML7700_RCV_Register(I2C_HandleTypeDef *hi2c ,VEML7700_Handle
 
 	if(status == HAL_OK){
 
-		data->WHITE = ((uint16_t)buffor[0] << 8) | buffor[1];
+		data->WHITE = ((uint16_t)buffor[1] << 8) | buffor[0];
 
 	}
 
@@ -114,13 +114,20 @@ HAL_StatusTypeDef VEML7700_SND_Register(I2C_HandleTypeDef *hi2c ,uint16_t DataTo
 
 float VEML7700_CalcLux( VEML7700_HandleTypeDef *data){
 
-	if ((data->als_it <= 0.0f) || (data->als_gain <= 0.0f)) {
+	if(data == NULL ){
+
+		return 0;
+
+	}
+
+
+	if (data->resolution <= 0.0f ) {
 
 	    return 0;
 
 	}
 
-	float lux = (float)data->ALS / data->als_gain * data->als_it;
+	float lux = (float)data->ALS  * data->resolution;
 
 
 
