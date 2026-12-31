@@ -63,6 +63,8 @@ void Error_Handler(void);
 #define USART_TX_GPIO_Port GPIOA
 #define USART_RX_Pin GPIO_PIN_3
 #define USART_RX_GPIO_Port GPIOA
+#define ANENOMETER_Pin GPIO_PIN_0
+#define ANENOMETER_GPIO_Port GPIOB
 #define EINK_BUSY_Pin GPIO_PIN_9
 #define EINK_BUSY_GPIO_Port GPIOA
 #define EINK_RES_Pin GPIO_PIN_10

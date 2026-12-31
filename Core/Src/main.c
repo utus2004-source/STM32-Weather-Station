@@ -55,7 +55,10 @@
 
 /* USER CODE BEGIN PV */
 //Measurment Control
-volatile int TIME_OF_TIM4;
+volatile uint8_t TIME_OF_TIM4;
+volatile int IR_sensor_triggers;
+volatile uint8_t Start_wind_measurmenr;
+volatile uint8_t Wind_measurment_timer;
 volatile uint8_t UART_TX_Complete = 1;
 volatile uint8_t Measure = 0;
 volatile uint8_t ReadMeasurment = 0;
@@ -88,6 +91,7 @@ float TEMPERTURE;
 float HUMIDITY;
 float PREASSURE;
 float LUX;
+float WIND_SPEED;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -149,9 +153,9 @@ int main(void)
   BMP280_INNIT_STATUS = BMP280_InitSensor(&hi2c1, &BMP280_SENSOR);
   VEML7700_INNIT_STATUS = VEML7700_InitSensor(&hi2c1, &VEML7700_SENSOR);
 
+
   HAL_TIM_Base_Start_IT(&htim4);
 
-  //USART CALLBACKS
 
 
   /* USER CODE END 2 */
@@ -171,6 +175,16 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+
+
+	 if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 0){
+
+		 HAL_GPIO_WritePin(LED2_GPIO_PORT, LED2_PIN, 1);
+
+	 }else{
+		 HAL_GPIO_WritePin(LED2_GPIO_PORT, LED2_PIN, 0);
+	 }
 
 	  //Send measurment command to Sensor
 	  if(Measure) {
@@ -242,6 +256,7 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -309,11 +324,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 
 	  if (htim->Instance == TIM4){
 
-		  if (TIME_OF_TIM4 == 10){
+
+
+		  //Measure 60s
+		  if (TIME_OF_TIM4 == 60){
 
 			  Measure = 1;
 
-		  }else if (TIME_OF_TIM4 == 15) {
+		  //Read measurtments from  sensor every 90s
+		  }else if (TIME_OF_TIM4 == 90) {
 
 			  ReadMeasurment = 1;
 			  TIME_OF_TIM4 = 0;
@@ -321,7 +340,58 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 		  }
 
 		  TIME_OF_TIM4 +=1;
+
+
+		  // Timer logic for wind measurment
+		  if (Start_wind_measurmenr){
+
+			  Wind_measurment_timer +=1;
+
+			  // after 60 s stop measuring
+			  if (Wind_measurment_timer == 60){
+
+				  Wind_measurment_timer = 0;
+
+			  }
+
+
+		  }else{
+
+			  Wind_measurment_timer = 0;
+
+		  }
+
+
+
+
 	  }
+}
+
+float CalculateWindSpeed(int TriggersPerMinute){
+
+	WIND_SPEED = IR_sensor_triggers / 6.0f;
+
+	return IR_sensor_triggers = 0;
+
+}
+
+
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_PIN) {
+
+	if(GPIO_PIN == ANENOMETER_Pin){
+
+
+		IR_sensor_triggers +=1;
+
+		if(IR_sensor_triggers == 0) {
+
+			Start_wind_measurmenr = 1;
+		}
+
+
+	}
+
 }
 
 /* USER CODE END 4 */
