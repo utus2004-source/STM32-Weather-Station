@@ -53,11 +53,11 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, EINK_RES_Pin|EINK_CS_Pin|EINK_DC_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pin : ANENOMETER_Pin */
-  GPIO_InitStruct.Pin = ANENOMETER_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  /*Configure GPIO pin : IR_SENSOR_Pin */
+  GPIO_InitStruct.Pin = IR_SENSOR_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(ANENOMETER_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(IR_SENSOR_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : EINK_BUSY_Pin */
   GPIO_InitStruct.Pin = EINK_BUSY_Pin;
@@ -71,6 +71,10 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI0_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
 }
 

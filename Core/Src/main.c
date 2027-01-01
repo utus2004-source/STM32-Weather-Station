@@ -54,16 +54,23 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-//Measurment Control
-volatile uint8_t TIME_OF_TIM4;
+//Wind measurment contorl
+
 volatile int IR_sensor_triggers;
 volatile uint8_t Start_wind_measurmenr;
 volatile uint8_t Wind_measurment_timer;
-volatile uint8_t UART_TX_Complete = 1;
+volatile uint8_t Wind_measurment_timeout;
+volatile uint8_t Wind_measurment_timeout_timer;
+volatile uint8_t Calc_wind_speed;
+
+//Sensor control
+volatile uint8_t TIME_OF_TIM4;
 volatile uint8_t Measure = 0;
 volatile uint8_t ReadMeasurment = 0;
+
+//Uart control
 volatile HAL_StatusTypeDef status;
-//USART CONTROL
+volatile uint8_t UART_TX_Complete = 1;
 uint16_t MESSAGE_LENGHT;
 uint8_t MESSAGE[64];
 
@@ -84,9 +91,11 @@ HAL_StatusTypeDef SHT45_RCV_STATUS;
 HAL_StatusTypeDef BMP280_RCV_STATUS;
 HAL_StatusTypeDef VEML7700_RCV_STATUS;
 
-//Calculated data
+//SHT45 CONTORL
 uint8_t SHT45_DATA_BUFFER[6];
 uint8_t SHT45_COMMAND = 0xFD;
+
+//Calculated data
 float TEMPERTURE;
 float HUMIDITY;
 float PREASSURE;
@@ -98,6 +107,7 @@ float WIND_SPEED;
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 void SEND_UART(void);
+float CalculateWindSpeed(int TriggersPerMinute);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -233,6 +243,14 @@ int main(void)
 	  }
 
 
+	  if (Calc_wind_speed == 1 || Wind_measurment_timeout == 1) {
+
+		  WIND_SPEED = CalculateWindSpeed(IR_sensor_triggers);
+		  IR_sensor_triggers = 0;
+		  Calc_wind_speed = 0;
+		  Wind_measurment_timeout =0;
+	  }
+
 
 
 
@@ -350,6 +368,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 			  // after 60 s stop measuring
 			  if (Wind_measurment_timer == 60){
 
+				  Calc_wind_speed = 1;
 				  Wind_measurment_timer = 0;
 
 			  }
@@ -361,32 +380,50 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 
 		  }
 
+		  // Timeout for wind measurment
+		  if(WIND_SPEED > 0 && IR_sensor_triggers == 0 ) {
+
+			  Wind_measurment_timeout_timer +=1;
+
+			  //after 100s without a trig set timeout
+			  if (Wind_measurment_timeout_timer == 100){
+
+
+				  Wind_measurment_timeout = 1;
+
+			  }
+
+		  }else {
+
+			  Wind_measurment_timeout_timer = 0;
+		  }
+
 
 
 
 	  }
 }
 
-float CalculateWindSpeed(int TriggersPerMinute){
+float CalculateWindSpeed( volatile int TriggersPerMinute){
 
-	WIND_SPEED = IR_sensor_triggers / 6.0f;
+	WIND_SPEED = TriggersPerMinute / 6.0f;
 
-	return IR_sensor_triggers = 0;
+	return WIND_SPEED;
 
 }
 
-
-
+// IR sensor interrupt callback
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_PIN) {
 
-	if(GPIO_PIN == ANENOMETER_Pin){
+	if(GPIO_PIN == IR_SENSOR_Pin){
 
 
 		IR_sensor_triggers +=1;
 
-		if(IR_sensor_triggers == 0) {
+		if(IR_sensor_triggers >= 1) {
 
 			Start_wind_measurmenr = 1;
+
 		}
 
 
