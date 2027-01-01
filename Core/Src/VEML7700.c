@@ -51,8 +51,15 @@ HAL_StatusTypeDef VEML7700_InitSensor(I2C_HandleTypeDef *hi2c,VEML7700_HandleTyp
 
 	return status;
 }
-
-
+/*
+*@brief This function is responsible to read data from sensor
+*@param i2c Pointer to the I2C handle.
+*@param data is an pointer to VEML7700_HandleTypeDef handle
+*@return HAL_OK       -> operation successful
+*         HAL_ERROR    -> operation failed
+*         HAL_BUSY     -> I2C peripheral busy (another transfer in progress)
+*         HAL_TIMEOUT  -> operation did not complete within the timeout
+*/
 HAL_StatusTypeDef VEML7700_RCV_Register(I2C_HandleTypeDef *hi2c ,VEML7700_HandleTypeDef *data){
 
 	HAL_StatusTypeDef status;
@@ -92,7 +99,16 @@ HAL_StatusTypeDef VEML7700_RCV_Register(I2C_HandleTypeDef *hi2c ,VEML7700_Handle
 
 	return status;
 }
-
+/*
+*@brief This function is responsible to send data from sensor
+*@param i2c Pointer to the I2C handle.
+*@param DataToSend is an data tha we want to send to the sensor
+*@param RegisterAdress is the register address tha we want to send the data
+*@return HAL_OK       -> operation successful
+*         HAL_ERROR    -> operation failed
+*         HAL_BUSY     -> I2C peripheral busy (another transfer in progress)
+*         HAL_TIMEOUT  -> operation did not complete within the timeout
+*/
 HAL_StatusTypeDef VEML7700_SND_Register(I2C_HandleTypeDef *hi2c ,uint16_t DataToSend,uint16_t RegisterAdress){
 
 	HAL_StatusTypeDef status;
@@ -111,7 +127,11 @@ HAL_StatusTypeDef VEML7700_SND_Register(I2C_HandleTypeDef *hi2c ,uint16_t DataTo
 
 	return status;
 }
-
+/*
+*@brief This function calculates the lux. important you need t configurate teh resolution
+*@param data is an pointer to VEML7700_HandleTypeDef handle
+*@return calculated lux
+*/
 float VEML7700_CalcLux( VEML7700_HandleTypeDef *data){
 
 	if(data == NULL ){
